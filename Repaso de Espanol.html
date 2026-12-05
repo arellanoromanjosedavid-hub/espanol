@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repaso de Español</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro, alentador, de estudio — como una hoja de examen bien hecha
+   IDEA: hoja de repaso que se corrige sola, con pluma azul y marcas de maestro
+   PICTURE: el propio cuestionario, arriba, con marcador de aciertos
+   COLOUR and TYPE: blanco, tinta azul marino, azul pluma; verde/rojo solo para corrección; Lexend
+   LAYOUT: una columna tranquila, filtros por tema, tarjetas de pregunta */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1424);--card:light-dark(#f4f6fb,#182038);--ink:light-dark(#14213d,#e8ecf8);--mute:light-dark(#56607a,#a4adc6);--pen:light-dark(#2747d6,#7f9bff);--ok:light-dark(#0f8a5f,#3fd39b);--bad:light-dark(#d33a2c,#ff7a6b);--line:light-dark(#dde2ee,#2a3352)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:780px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 80px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 20px}
+.board{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:18px}
+.score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.big{font-size:clamp(28px,5vw,38px);font-weight:800;color:var(--pen);white-space:nowrap}
+.meter{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px;display:flex}
+.meter i{display:block;height:100%;transition:width .3s}
+.meter .g{background:var(--ok)}.meter .r{background:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chip{border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:9px 14px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--pen);border-color:var(--pen);color:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;background:var(--pen);color:#fff;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:500}
+.btn.ghost{background:transparent;color:var(--pen);border:1.5px solid var(--pen)}
+.tip{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 22px;font-size:15px}
+</style>
+<h1>Repaso de Taller de Lectura</h1>
+<p class="sub">Cada vez que abres la página (o tocas “Nueva ronda”) te tocan 60 preguntas al azar de un banco de <b id="bank">160</b>. Contesta y se corrige en el momento. Hay opción múltiple, relacionar columnas, completar, verdadero o falso y “elige todas las que apliquen”.</p>
+
+<div class="board">
+  <div class="score"><span class="big" id="sc">0 / 0</span><span id="sd" style="color:var(--mute)">Aún no contestas ninguna</span></div>
+  <div class="meter"><i class="g" id="mg" style="width:0"></i><i class="r" id="mr" style="width:0"></i></div>
+</div>
+
+<div class="chips" id="chips"></div>
+<div class="tools" style="margin:8px 0 20px">
+  <button class="btn" id="round">Nueva ronda</button>
+  <button class="btn ghost" id="shuf">Mezclar orden</button>
+  <button class="btn ghost" id="wrong">Ver solo mis errores</button>
+  <button class="btn ghost" id="reset">Empezar de nuevo</button>
+</div>
+
+<p class="tip"><b>Ojo con las funciones del lenguaje:</b> en un mismo texto pueden convivir varias. Un eslogan suele ser poético <i>y</i> conativo (apelativo) a la vez. Cuando la pregunta dice “predomina”, busca la principal; cuando dice “elige todas”, marca todas las que aparezcan.</p>
+
+<style>
+.q{background:var(--card);border-radius:16px;padding:18px clamp(14px,3vw,22px);margin:0 0 16px;border:2px solid transparent}
+.q.ok{border-color:var(--ok)}.q.bad{border-color:var(--bad)}
+.meta{font-size:13px;color:var(--mute);margin-bottom:6px;display:flex;gap:10px;flex-wrap:wrap}
+.qt{font-weight:500;margin:0 0 12px;font-size:17px}
+.ex{display:block;background:var(--bg);border-radius:10px;padding:10px 14px;margin:6px 0 12px;font-style:italic}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 14px;min-height:44px;cursor:pointer}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.chk{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--pen)}
+.chk.ok{border-color:var(--ok)}.chk.bad{border-color:var(--bad)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+select,.fill{width:100%;min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
+select.ok,.fill.ok{border-color:var(--ok)}select.bad,.fill.bad{border-color:var(--bad)}
+.act{margin-top:12px}
+.fb{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--bg);font-size:15px}
+.fb b.k{color:var(--ok)}.fb b.n{color:var(--bad)}
+.empty{color:var(--mute);text-align:center;padding:30px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div id="list"></div>
+</div>
+
+<script>
+{
+const T={A:"Modelo aristotélico",S:"Shannon y Weaver",F:"Funciones del lenguaje",N:"Niveles de lectura",M:"Modelo semiótico"};
+const TY={mc:"Opción múltiple",tf:"Verdadero o falso",fill:"Completar",match:"Relacionar",multi:"Elige todas las que apliquen"};
+const P="“Mariana llegó corriendo a la parada justo cuando el camión arrancaba. Se quedó mirando cómo se alejaba, apretó los labios y sacó el celular para escribir: ‘Voy a llegar tarde otra vez’. Era la tercera vez en la semana.”";
+const Q=[
+// ---------- ARISTÓTELES ----------
+{s:"A",t:"mc",q:"¿En qué obra expone Aristóteles su modelo de comunicación?",o:["La Retórica","La República","La Odisea","El Discurso del método"],a:0,e:"En la Retórica Aristóteles estudia el arte de persuadir. La República es de Platón."},
+{s:"A",t:"mc",q:"¿Cuáles son los tres elementos del modelo aristotélico?",o:["Fuente, canal y destino","Orador, discurso y auditorio","Emisor, código y ruido","Significante, significado y referente"],a:1,e:"Orador (quien habla), discurso (lo que dice) y auditorio (quien escucha)."},
+{s:"A",t:"fill",q:"El propósito principal del modelo aristotélico es ______ al auditorio.",a:["persuadir","convencer"],e:"Aristóteles pensaba en el discurso público: convencer a jueces, asambleas o ciudadanos."},
+{s:"A",t:"match",q:"Relaciona cada medio de persuasión con su definición.",p:[["Ethos","La credibilidad o autoridad del orador"],["Pathos","Las emociones del auditorio"],["Logos","Los argumentos lógicos y los datos"]],e:"Ethos = quién lo dice, pathos = cómo te hace sentir, logos = qué tan lógico es."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este discurso?",x:"“Como médica con 20 años de experiencia en urgencias, les recomiendo usar el cinturón de seguridad.”",o:["Ethos","Pathos","Logos"],a:0,e:"Se apoya en la autoridad y experiencia de quien habla: ethos."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este discurso?",x:"“Piensa en tus hijos: ¿qué futuro les espera si no cuidamos el agua hoy?”",o:["Ethos","Pathos","Logos"],a:1,e:"Busca mover emociones (miedo, amor por los hijos): pathos."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este discurso?",x:"“El 80% de los choques en esta avenida ocurren por exceso de velocidad; por lo tanto, bajar el límite salvará vidas.”",o:["Ethos","Pathos","Logos"],a:2,e:"Usa un dato y una conclusión lógica: logos."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este anuncio?",x:"“9 de cada 10 dentistas recomiendan esta pasta.”",o:["Solo pathos","Ethos y logos","Solo pathos y ethos"],a:1,e:"Usa la autoridad de los dentistas (ethos) y una cifra (logos)."},
+{s:"A",t:"match",q:"Relaciona cada elemento de Aristóteles con su equivalente en los modelos modernos.",p:[["Orador","Emisor"],["Discurso","Mensaje"],["Auditorio","Receptor"]],e:"Los modelos posteriores usan otros nombres, pero la idea básica viene de Aristóteles."},
+{s:"A",t:"mc",q:"En un mitin político, ¿qué papel tienen los asistentes?",o:["Orador","Discurso","Auditorio","Canal"],a:2,e:"Las personas que escuchan y a quienes se busca convencer son el auditorio."},
+{s:"A",t:"tf",q:"El modelo aristotélico incluye retroalimentación (respuesta del auditorio).",a:false,e:"Es un modelo lineal y unidireccional: va del orador al auditorio."},
+{s:"A",t:"fill",q:"Como la comunicación va en un solo sentido, se dice que el modelo aristotélico es ______.",a:["lineal","unidireccional"],e:"Lineal o unidireccional: no regresa información del receptor al emisor."},
+// ---------- SHANNON Y WEAVER ----------
+{s:"S",t:"mc",q:"¿En qué año se publicó el modelo de Shannon y Weaver?",o:["1849","1922","1949","1985"],a:2,e:"1949, en la obra conocida como Teoría matemática de la comunicación."},
+{s:"S",t:"mc",q:"¿Con qué otro nombre se conoce este modelo?",o:["Modelo retórico","Modelo matemático o técnico","Modelo semiótico","Modelo literario"],a:1,e:"Se llama matemático o técnico porque nació para medir y mejorar la transmisión de señales."},
+{s:"S",t:"mc",q:"¿Para qué se diseñó originalmente?",o:["Para escribir discursos","Para mejorar la transmisión de mensajes en telecomunicaciones (como el teléfono)","Para analizar poemas","Para enseñar idiomas"],a:1,e:"Shannon trabajaba en los laboratorios de la compañía telefónica Bell."},
+{s:"S",t:"fill",q:"El ______ es cualquier interferencia que distorsiona el mensaje.",a:["ruido"],e:"El ruido es el gran aporte del modelo."},
+{s:"S",t:"match",q:"En una llamada telefónica, relaciona cada elemento con su ejemplo.",p:[["Fuente","La persona que habla"],["Transmisor","El micrófono que convierte la voz en señal"],["Canal","La red telefónica"],["Receptor","La bocina que convierte la señal en sonido"],["Destino","La persona que escucha"]],e:"Fuente → transmisor → canal → receptor → destino. Ojo: el receptor es el aparato y el destino es la persona."},
+{s:"S",t:"mc",q:"Escuchas la radio y se oye estática. Según Shannon y Weaver, la estática es...",o:["El canal","El ruido","La fuente","El código"],a:1,e:"Es una interferencia en la señal: ruido."},
+{s:"S",t:"mc",q:"¿Qué elemento codifica el mensaje, es decir, lo convierte en señal?",o:["El destino","El transmisor","El ruido","El receptor"],a:1,e:"El transmisor codifica y el receptor decodifica."},
+{s:"S",t:"fill",q:"El receptor ______ la señal para convertirla otra vez en mensaje.",a:["decodifica","descodifica"],e:"Decodificar es lo contrario de codificar."},
+{s:"S",t:"mc",q:"Mandas un audio por WhatsApp. ¿Cuál es el canal?",o:["Tu voz","Internet o la red de datos","Tu amigo","El idioma español"],a:1,e:"El canal es el medio físico o técnico por donde viaja la señal."},
+{s:"S",t:"mc",q:"En una videollamada la imagen se congela por mala conexión. ¿Qué es eso?",o:["Ruido","Destino","Fuente","Retroalimentación"],a:0,e:"Cualquier falla que distorsiona el mensaje en el camino es ruido."},
+{s:"S",t:"tf",q:"El modelo de Shannon y Weaver es lineal.",a:true,e:"Sí. Va de la fuente al destino. La retroalimentación se agregó en modelos posteriores."},
+{s:"S",t:"tf",q:"Que el receptor no entienda una palabra técnica también puede considerarse ruido (ruido semántico).",a:true,e:"El modelo original hablaba de ruido técnico, pero después se amplió a ruido semántico, psicológico, etc."},
+{s:"S",t:"mc",q:"¿Cuál es la principal diferencia entre el modelo de Aristóteles y el de Shannon y Weaver?",o:["Aristóteles se centra en persuadir; Shannon y Weaver, en la transmisión técnica del mensaje","Shannon y Weaver no tienen emisor","Aristóteles incluye el ruido","Son exactamente iguales"],a:0,e:"Uno viene de la retórica y el otro de la ingeniería."},
+// ---------- FUNCIONES DEL LENGUAJE ----------
+{s:"F",t:"mc",q:"¿Qué lingüista propuso las seis funciones del lenguaje?",o:["Ferdinand de Saussure","Roman Jakobson","Aristóteles","Claude Shannon"],a:1,e:"Roman Jakobson amplió el modelo de Karl Bühler, que tenía tres funciones (expresiva, apelativa y representativa)."},
+{s:"F",t:"match",q:"Relaciona cada función con el elemento de la comunicación en que se centra.",p:[["Referencial","Contexto o tema"],["Emotiva (expresiva)","Emisor"],["Conativa (apelativa)","Receptor"],["Fática","Canal"],["Poética","Mensaje (su forma)"],["Metalingüística","Código"]],e:"Esta tabla es la que más suele venir en el examen. Apréndetela."},
+{s:"F",t:"mc",q:"¿Cómo llamó Jakobson a la función centrada en el receptor?",o:["Conativa","Representativa","Estética","Informativa"],a:0,e:"Jakobson la llamó conativa. El nombre apelativa viene de Bühler, igual que expresiva y representativa; muchos libros los usan como sinónimos. Los seis nombres de Jakobson son: referencial, emotiva, conativa, fática, metalingüística y poética."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Prohibido estacionarse.”",o:["Referencial","Conativa (apelativa)","Fática","Poética"],a:1,e:"Es una orden para el receptor: conativa (o apelativa)."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Colima tiene volcanes activos.”",o:["Referencial","Emotiva (expresiva)","Conativa (apelativa)","Metalingüística"],a:0,e:"Informa de forma objetiva: referencial."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¡Ay, qué dolor de cabeza!”",o:["Fática","Referencial","Emotiva (expresiva)","Poética"],a:2,e:"Expresa lo que siente el emisor: emotiva."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¿Bueno? ¿Bueno? ¿Sí se escucha?”",o:["Fática","Conativa (apelativa)","Emotiva (expresiva)","Metalingüística"],a:0,e:"Comprueba que el canal funcione: fática."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“La luna, plata dormida, se baña en el río callado.”",o:["Referencial","Poética","Fática","Conativa (apelativa)"],a:1,e:"Se cuida la forma, hay metáforas y ritmo: poética."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“La palabra ‘sol’ es monosílaba.”",o:["Poética","Referencial","Metalingüística","Emotiva (expresiva)"],a:2,e:"Habla del lenguaje mismo: metalingüística."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¿Me pasas la sal, por favor?”",o:["Conativa (apelativa)","Fática","Referencial","Poética"],a:0,e:"Pide al receptor que haga algo: conativa (o apelativa)."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Estoy muy orgullosa de ti.”",o:["Referencial","Emotiva (expresiva)","Metalingüística","Fática"],a:1,e:"Expresa un sentimiento del emisor: emotiva."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Bueno, pues… nos vemos, ¿eh? Cuídate. Bye.”",o:["Fática","Poética","Referencial","Metalingüística"],a:0,e:"Sirve para cerrar la conversación: fática. Los saludos y despedidas suelen ser fáticos."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“El agua está formada por hidrógeno y oxígeno.”",o:["Conativa (apelativa)","Emotiva (expresiva)","Referencial","Poética"],a:2,e:"Es un dato objetivo: referencial."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¿Qué significa ‘efímero’?”",o:["Metalingüística","Fática","Emotiva (expresiva)","Referencial"],a:0,e:"Pregunta por el significado de una palabra, o sea, por el código: metalingüística."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Agregue dos tazas de harina y mezcle durante cinco minutos.” (receta)",o:["Poética","Conativa (apelativa)","Emotiva (expresiva)","Fática"],a:1,e:"Las instrucciones le dicen al receptor qué hacer: conativa (o apelativa)."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Tres tristes tigres tragaban trigo en un trigal.”",o:["Poética","Referencial","Conativa (apelativa)","Metalingüística"],a:0,e:"Los trabalenguas juegan con los sonidos: poética."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“El sismo de ayer tuvo una magnitud de 5.2.” (noticia)",o:["Emotiva (expresiva)","Referencial","Fática","Poética"],a:1,e:"Las noticias informan: referencial."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Casa: f. Edificio para habitar.” (diccionario)",o:["Referencial","Metalingüística","Conativa (apelativa)","Poética"],a:1,e:"El diccionario explica palabras con palabras: metalingüística."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Esta película me pareció aburridísima.”",o:["Referencial","Emotiva (expresiva)","Fática","Conativa (apelativa)"],a:1,e:"Es una opinión subjetiva del emisor: emotiva. Si dijera “La película dura 2 horas” sería referencial."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Oye… ¿sigues ahí?” (chat sin respuesta)",o:["Fática","Referencial","Poética","Metalingüística"],a:0,e:"Revisa si el contacto sigue abierto: fática."},
+{s:"F",t:"match",q:"Relaciona cada ejemplo con la función que predomina.",p:[["“Hola, buenos días.”","Fática"],["“¡Qué emoción, me aceptaron!”","Emotiva (expresiva)"],["“Entrega la tarea el lunes.”","Conativa (apelativa)"],["“México tiene 32 entidades federativas.”","Referencial"],["“‘Rápido’ es un adjetivo.”","Metalingüística"],["“Tus ojos, dos luceros en la noche.”","Poética"]],e:"Pregúntate: ¿en qué se centra? ¿En quien habla, en quien escucha, en el canal, en la forma, en el código o en el tema?"},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes en este eslogan inventado.",x:"“Jugos Sol: sabor que despierta. ¡Pruébalo hoy!”",o:["Poética","Conativa (apelativa)","Metalingüística","Fática"],a:[0,1],e:"Es poético (ritmo, metáfora) y conativo (busca que compres). Los eslóganes casi siempre combinan las dos."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes.",x:"“¡Qué rico huele! ¿Me das tantito?”",o:["Emotiva (expresiva)","Conativa (apelativa)","Metalingüística","Referencial"],a:[0,1],e:"La primera parte expresa lo que siente el emisor (emotiva) y la segunda es una petición (conativa)."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes.",x:"“Hola, ¿me escuchas? Te aviso que la junta se cambió a las 5.”",o:["Fática","Referencial","Poética","Emotiva (expresiva)"],a:[0,1],e:"“Hola, ¿me escuchas?” es fática y el aviso de la junta es referencial."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes.",x:"“No digas ‘haiga’, se dice ‘haya’.”",o:["Conativa (apelativa)","Metalingüística","Poética","Fática"],a:[0,1],e:"Es una orden (conativa) que habla sobre el lenguaje (metalingüística)."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes.",x:"“¡Cuidado! El piso está mojado.”",o:["Conativa (apelativa)","Referencial","Poética","Metalingüística"],a:[0,1],e:"Advierte al receptor (conativa) e informa de un hecho (referencial)."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes en esta canción de cuna inventada.",x:"“Duerme, mi niña, duerme, que la luna te quiere ver.”",o:["Poética","Conativa (apelativa)","Metalingüística","Referencial"],a:[0,1],e:"Tiene ritmo y metáfora (poética) y le pide a la niña que duerma (conativa). También se nota cariño, por eso muchos dirían que hay algo de emotiva."},
+{s:"F",t:"tf",q:"En un mismo texto pueden aparecer varias funciones, aunque normalmente una predomina.",a:true,e:"Jakobson decía que casi nunca hay un texto con una sola función. Se habla de función predominante."},
+{s:"F",t:"tf",q:"La función poética solo aparece en los poemas.",a:false,e:"También aparece en eslóganes, refranes, trabalenguas, canciones y hasta en apodos."},
+{s:"F",t:"fill",q:"La función ______ se centra en el canal y sirve para abrir, mantener o cerrar la comunicación.",a:["fática","de contacto","contacto"],e:"Fática, como en “¿Bueno?”, “Ajá” o “Nos vemos”."},
+{s:"F",t:"fill",q:"La función que usa el lenguaje para hablar del propio lenguaje es la ______.",a:["metalingüística"],e:"Metalingüística: “meta” significa “sobre”, o sea, lenguaje sobre el lenguaje."},
+{s:"F",t:"mc",q:"Un refrán como “Camarón que se duerme se lo lleva la corriente” combina principalmente...",o:["Poética y apelativa (consejo)","Fática y metalingüística","Solo referencial","Solo emotiva"],a:0,e:"Tiene forma artística y busca aconsejar al receptor."},
+// ---------- NIVELES DE LECTURA ----------
+{s:"N",t:"mc",q:"Lee el texto. La pregunta “¿Qué escribió Mariana en su celular?” corresponde al nivel...",x:P,o:["Literal","Inferencial","Crítico","Analógico"],a:0,e:"La respuesta está escrita tal cual en el texto: literal."},
+{s:"N",t:"mc",q:"Lee el texto. La pregunta “¿Por qué crees que Mariana apretó los labios?” corresponde al nivel...",x:P,o:["Literal","Inferencial","Crítico","Sintáctico"],a:1,e:"El texto no dice qué siente. Hay que deducirlo (frustración, enojo): inferencial."},
+{s:"N",t:"mc",q:"Lee el texto. “¿Crees que Mariana debería organizarse mejor? Justifica tu respuesta” corresponde al nivel...",x:P,o:["Literal","Inferencial","Crítico","Fático"],a:2,e:"Pide juzgar y opinar con argumentos: crítico."},
+{s:"N",t:"mc",q:"Lee el texto. “¿Te ha pasado algo parecido? ¿Qué hiciste?” corresponde al nivel...",x:P,o:["Literal","Analógico","Sintáctico","Referencial"],a:1,e:"Relacionar el texto con tu vida o con otras situaciones es el nivel analógico (algunos programas lo incluyen dentro del crítico)."},
+{s:"N",t:"mc",q:"Según el texto, ¿qué se puede INFERIR?",x:P,o:["Que Mariana tiene un coche","Que Mariana llega tarde con frecuencia","Que Mariana vive en Colima","Que el camión iba vacío"],a:1,e:"No lo dice directamente, pero “otra vez” y “tercera vez en la semana” lo indican."},
+{s:"N",t:"fill",q:"Según el texto, era la ______ vez en la semana que pasaba. (escribe con letra)",x:P,a:["tercera","3a","3ra"],e:"Es un dato literal: aparece escrito en el texto."},
+{s:"N",t:"match",q:"Relaciona cada nivel con lo que hace el lector.",p:[["Literal","Identifica lo que el texto dice explícitamente"],["Inferencial","Deduce lo que no está escrito"],["Crítico","Juzga y opina con argumentos"],["Analógico","Relaciona el texto con otras situaciones"]],e:"Van de lo más sencillo (literal) a lo más complejo (crítico)."},
+{s:"N",t:"fill",q:"El nivel ______ se queda con lo que el texto dice de forma explícita: quién, qué, dónde, cuándo.",a:["literal"],e:"Literal = al pie de la letra."},
+{s:"N",t:"tf",q:"En el nivel crítico basta con decir “me gustó” o “no me gustó”.",a:false,e:"Hay que dar argumentos: por qué, con qué criterio y con qué evidencia del texto."},
+{s:"N",t:"mc",q:"¿Cuál es el orden de menor a mayor complejidad?",o:["Crítico → inferencial → literal","Literal → inferencial → crítico","Inferencial → literal → crítico","Literal → crítico → inferencial"],a:1,e:"Primero entiendes lo que dice, luego lo que quiere decir y al final lo valoras."},
+{s:"N",t:"mc",q:"Descubrir que un anuncio exagera para venderte más corresponde al nivel...",o:["Literal","Crítico","Fático","Semántico"],a:1,e:"Evaluar la intención, la veracidad o los engaños de un texto es lectura crítica."},
+{s:"N",t:"mc",q:"Identificar la idea principal cuando el autor no la escribe directamente es parte del nivel...",o:["Literal","Inferencial","Analógico","Pragmático"],a:1,e:"Si la idea está implícita, hay que inferirla."},
+{s:"N",t:"mc",q:"Ubicar en qué año y en qué ciudad ocurre una noticia es lectura...",o:["Literal","Inferencial","Crítica","Poética"],a:0,e:"Son datos explícitos: lectura literal."},
+// ---------- SEMIÓTICO ----------
+{s:"M",t:"mc",q:"Según Saussure, el signo lingüístico está formado por...",o:["Orador y auditorio","Significante y significado","Canal y ruido","Ethos y logos"],a:1,e:"El significante es la forma (sonido o letras) y el significado es el concepto."},
+{s:"M",t:"match",q:"Con la palabra “árbol”, relaciona cada parte del signo.",p:[["Significante","Las letras á-r-b-o-l o su sonido"],["Significado","La idea mental de árbol"],["Referente","El árbol real del parque"]],e:"El referente es el objeto real al que se refiere el signo."},
+{s:"M",t:"fill",q:"Para Saussure, la relación entre significante y significado es ______ (convencional, no natural).",a:["arbitraria"],e:"Por eso el mismo concepto se dice “perro”, “dog” o “개”."},
+{s:"M",t:"match",q:"Relaciona cada nivel del análisis semiótico (Morris) con lo que estudia.",p:[["Sintáctico","La relación de los signos entre sí (estructura y orden)"],["Semántico","El significado de los signos"],["Pragmático","El uso de los signos en un contexto y con una intención"]],e:"Sintaxis = estructura, semántica = significado, pragmática = uso."},
+{s:"M",t:"mc",q:"Analizar el orden de las palabras y cómo se conectan los párrafos corresponde al nivel...",o:["Sintáctico","Semántico","Pragmático"],a:0,e:"Estudia la estructura: sintáctico."},
+{s:"M",t:"mc",q:"Explicar que “banco” puede ser un asiento o una institución financiera corresponde al nivel...",o:["Sintáctico","Semántico","Pragmático"],a:1,e:"Tiene que ver con el significado: semántico."},
+{s:"M",t:"mc",q:"Si alguien pregunta “¿Tienes hora?”, no espera un “sí”, sino que le digas la hora. Eso se explica en el nivel...",o:["Sintáctico","Semántico","Pragmático"],a:2,e:"El sentido depende del uso y la intención: pragmático."},
+{s:"M",t:"mc",q:"Un “ajá 🙂” puede ser amable o sarcástico según la conversación. ¿Qué nivel lo explica?",o:["Sintáctico","Semántico","Pragmático"],a:2,e:"El contexto cambia el sentido: pragmático."},
+{s:"M",t:"match",q:"Relaciona cada tipo de signo (Peirce) con su ejemplo.",p:[["Ícono (se parece a lo que representa)","Una fotografía o el dibujo de una impresora"],["Índice (tiene una relación de causa)","El humo indica fuego"],["Símbolo (es una convención)","La paloma blanca significa paz"]],e:"Si en clase no vieron a Peirce, tómalo como extra. Es muy útil para analizar signos."},
+{s:"M",t:"tf",q:"Un semáforo es un sistema de signos.",a:true,e:"El rojo, el amarillo y el verde son signos convencionales con significados acordados."},
+{s:"M",t:"tf",q:"Los emojis pueden funcionar como signos.",a:true,e:"Tienen una forma (significante) y un sentido (significado) que depende del contexto."},
+{s:"M",t:"mc",q:"Según el modelo semiótico textual, un texto es...",o:["Solo lo que está escrito en papel","Un conjunto organizado de signos con sentido completo e intención comunicativa","Cualquier ruido del canal","Solo un poema"],a:1,e:"Un texto puede ser escrito, oral o visual (un anuncio, un meme, una señal) si forma una unidad de sentido."},
+{s:"M",t:"mc",q:"¿Cuál de estos también puede analizarse como texto desde la semiótica?",o:["Un anuncio con imagen y eslogan","Solo novelas","Solo libros de texto","Ninguno"],a:0,e:"La semiótica analiza cualquier combinación de signos: palabras, imágenes, colores, gestos."},
+// ---------- MÁS: ARISTÓTELES ----------
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este discurso?",x:"“Si no reciclamos, nuestros nietos heredarán un planeta lleno de basura. ¿Eso queremos para ellos?”",o:["Ethos","Pathos","Logos"],a:1,e:"Apela a la culpa y al amor por la familia: pathos."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este discurso?",x:"“Llevo 15 años como entrenador de la selección juvenil; créanme, este método funciona.”",o:["Ethos","Pathos","Logos"],a:0,e:"Se apoya en la experiencia del orador: ethos."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este discurso?",x:"“Si cada uno de los 30 alumnos ahorra 10 pesos por semana, en 20 semanas el grupo juntará 6,000 pesos.”",o:["Ethos","Pathos","Logos"],a:2,e:"Usa cálculos y datos: logos."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este comercial?",x:"Un perrito abandonado tiembla bajo la lluvia mientras suena música triste. Al final aparece: “Adopta”.",o:["Ethos","Pathos","Logos"],a:1,e:"Busca conmover: pathos."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este anuncio?",x:"“Crema aprobada por la Asociación de Dermatólogos.”",o:["Ethos","Pathos","Logos"],a:0,e:"Usa la autoridad de expertos para dar credibilidad: ethos."},
+{s:"A",t:"mc",q:"¿Qué medio de persuasión usa este texto?",x:"“Un estudio con 2,000 jóvenes encontró que quienes duermen 8 horas tienen mejores calificaciones.”",o:["Ethos","Pathos","Logos"],a:2,e:"Presenta evidencia de un estudio: logos."},
+{s:"A",t:"match",q:"Relaciona cada frase con el medio de persuasión que usa.",p:[["“Soy bombero desde hace 10 años.”","Ethos"],["“Imagina el dolor de una familia que lo pierde todo.”","Pathos"],["“Las casas con detector de humo tienen menos muertes por incendio.”","Logos"]],e:"Credibilidad, emoción y datos."},
+{s:"A",t:"tf",q:"Para Aristóteles, el discurso debe adaptarse al tipo de auditorio.",a:true,e:"Aristóteles insistía en conocer al auditorio para saber cómo persuadirlo."},
+{s:"A",t:"tf",q:"El ethos se refiere a los datos estadísticos de un discurso.",a:false,e:"Los datos son logos. El ethos es la credibilidad del orador."},
+{s:"A",t:"mc",q:"En un comercial de televisión, ¿quiénes son el auditorio?",o:["La empresa","Los televidentes","El canal de TV","El guion"],a:1,e:"El auditorio es el público al que se quiere convencer."},
+{s:"A",t:"mc",q:"¿Qué elemento NO aparece en el modelo aristotélico, pero sí en modelos posteriores?",o:["El orador","El discurso","La retroalimentación","El auditorio"],a:2,e:"La retroalimentación (respuesta del receptor) se agregó en modelos más recientes."},
+{s:"A",t:"mc",q:"¿De qué época es el modelo aristotélico?",o:["Grecia antigua (siglo IV a. C.)","Edad Media","Siglo XX","Renacimiento"],a:0,e:"Aristóteles vivió en el siglo IV antes de Cristo."},
+{s:"A",t:"fill",q:"El medio de persuasión basado en las emociones se llama ______.",a:["pathos"],e:"Pathos: emociones."},
+{s:"A",t:"fill",q:"El medio de persuasión basado en la credibilidad del orador se llama ______.",a:["ethos"],e:"Ethos: credibilidad y autoridad."},
+{s:"A",t:"fill",q:"El medio de persuasión basado en razones, datos y argumentos se llama ______.",a:["logos"],e:"Logos: razón y lógica."},
+// ---------- MÁS: SHANNON Y WEAVER ----------
+{s:"S",t:"mc",q:"En una fiesta le hablas a tu amiga, pero la música está tan alta que no te entiende. La música es...",o:["El canal","El ruido","El destino","El transmisor"],a:1,e:"Interfiere con el mensaje: ruido."},
+{s:"S",t:"match",q:"En un programa de radio, relaciona cada elemento con su ejemplo.",p:[["Fuente","El locutor"],["Transmisor","El equipo de la estación que convierte la voz en ondas"],["Canal","Las ondas de radio"],["Receptor","El radio del coche"],["Destino","La persona que escucha"]],e:"El receptor es el aparato; el destino es la persona."},
+{s:"S",t:"mc",q:"¿Cómo se llama la persona que al final recibe e interpreta el mensaje?",o:["Fuente","Receptor","Destino","Canal"],a:2,e:"El destino es el punto final: la persona a quien va dirigido el mensaje."},
+{s:"S",t:"mc",q:"La televisión que convierte las ondas en imagen y sonido funciona como...",o:["Fuente","Transmisor","Receptor","Ruido"],a:2,e:"Decodifica la señal: receptor."},
+{s:"S",t:"tf",q:"Claude Shannon era ingeniero y matemático.",a:true,e:"Por eso el modelo es técnico y matemático."},
+{s:"S",t:"mc",q:"Escribes un mensaje con faltas de ortografía y tu amigo lo entiende mal. En sentido amplio, eso es...",o:["Ruido semántico","El canal","La fuente","El destino"],a:0,e:"Cuando el problema está en el significado y no en la señal, se habla de ruido semántico."},
+{s:"S",t:"fill",q:"La fuente produce el mensaje y el ______ lo convierte en señal.",a:["transmisor","emisor"],e:"El transmisor codifica el mensaje."},
+{s:"S",t:"fill",q:"El medio físico por donde viaja la señal se llama ______.",a:["canal"],e:"Cables, ondas, aire, internet…"},
+{s:"S",t:"mc",q:"¿Qué tienen en común el modelo aristotélico y el de Shannon y Weaver?",o:["Los dos incluyen el ruido","Los dos son lineales y no tienen retroalimentación","Los dos se crearon para la radio","Los dos son modernos"],a:1,e:"Ambos van en un solo sentido."},
+{s:"S",t:"mc",q:"¿Qué hizo Warren Weaver con el modelo?",o:["Lo explicó y lo aplicó a la comunicación humana","Inventó la retórica","Inventó el teléfono","Propuso las funciones del lenguaje"],a:0,e:"Shannon lo planteó en términos técnicos y Weaver lo extendió a la comunicación en general."},
+{s:"S",t:"tf",q:"El modelo de Shannon y Weaver incluye la retroalimentación.",a:false,e:"Es lineal; la retroalimentación llegó con modelos posteriores."},
+{s:"S",t:"mc",q:"Un mensaje de texto llega con símbolos raros por una falla del celular. Eso es...",o:["Ruido","Destino","Fuente","Código"],a:0,e:"Una falla técnica que distorsiona el mensaje es ruido."},
+{s:"S",t:"mc",q:"¿Cuál es el orden correcto del modelo?",o:["Fuente → transmisor → canal → receptor → destino","Transmisor → fuente → destino → canal → receptor","Fuente → canal → transmisor → destino → receptor","Destino → receptor → canal → transmisor → fuente"],a:0,e:"Apréndete la cadena en orden."},
+{s:"S",t:"mc",q:"En una conversación cara a cara, ¿qué funciona como canal?",o:["El aire, por donde viajan las ondas sonoras","El idioma","La persona que escucha","El tema"],a:0,e:"El canal es el medio físico; el idioma sería el código."},
+// ---------- MÁS: FUNCIONES ----------
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¡No toques eso!”",o:["Referencial","Conativa (apelativa)","Poética","Metalingüística"],a:1,e:"Es una orden al receptor: conativa."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Mañana habrá lluvias en Colima.”",o:["Referencial","Emotiva (expresiva)","Fática","Poética"],a:0,e:"Informa un hecho: referencial."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¡Uf, por fin es viernes!”",o:["Emotiva (expresiva)","Referencial","Metalingüística","Fática"],a:0,e:"Expresa alivio del emisor: emotiva."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Ajá… sí… claro… te sigo.” (al teléfono)",o:["Fática","Referencial","Poética","Conativa (apelativa)"],a:0,e:"Solo mantiene la conversación abierta: fática."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Las olas, cansadas, besan la arena dormida.”",o:["Referencial","Poética","Fática","Metalingüística"],a:1,e:"Personificación y cuidado de la forma: poética."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“‘Hubo’ es una forma del verbo haber.”",o:["Metalingüística","Referencial","Emotiva (expresiva)","Poética"],a:0,e:"Explica algo de la lengua: metalingüística."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Inscríbete al taller antes del viernes.”",o:["Conativa (apelativa)","Fática","Poética","Metalingüística"],a:0,e:"Pide al receptor una acción: conativa."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Me encanta cómo huele la tierra mojada.”",o:["Referencial","Emotiva (expresiva)","Conativa (apelativa)","Fática"],a:1,e:"Expresa un gusto personal: emotiva."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Probando, probando… uno, dos, tres, ¿se oye?”",o:["Fática","Referencial","Metalingüística","Poética"],a:0,e:"Prueba el canal: fática."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“El corazón humano late unas 100,000 veces al día.”",o:["Emotiva (expresiva)","Referencial","Poética","Conativa (apelativa)"],a:1,e:"Dato objetivo: referencial."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¿‘Exhausto’ se escribe con h o sin h?”",o:["Metalingüística","Fática","Referencial","Emotiva (expresiva)"],a:0,e:"Pregunta por la escritura de una palabra: metalingüística."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Lávese las manos antes de comer.”",o:["Referencial","Conativa (apelativa)","Poética","Fática"],a:1,e:"Indicación para el receptor: conativa."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Qué tristeza que te vayas.”",o:["Emotiva (expresiva)","Referencial","Metalingüística","Fática"],a:0,e:"Expresa un sentimiento: emotiva."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“De la tierra nace el grano, del grano nace el pan.”",o:["Poética","Referencial","Fática","Metalingüística"],a:0,e:"Repetición y ritmo: poética."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“La Revolución Mexicana comenzó en 1910.”",o:["Referencial","Emotiva (expresiva)","Poética","Conativa (apelativa)"],a:0,e:"Dato histórico: referencial."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“En inglés, ‘embarrassed’ no significa ‘embarazada’.”",o:["Metalingüística","Referencial","Poética","Fática"],a:0,e:"Habla del significado de palabras: metalingüística."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¿Me escuchas bien? Creo que se está cortando.”",o:["Fática","Emotiva (expresiva)","Poética","Metalingüística"],a:0,e:"Revisa el canal: fática."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Siéntate derecho y pon atención.”",o:["Conativa (apelativa)","Referencial","Fática","Poética"],a:0,e:"Orden al receptor: conativa."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“¡Odio los lunes!”",o:["Referencial","Emotiva (expresiva)","Metalingüística","Fática"],a:1,e:"Expresa un sentimiento: emotiva."},
+{s:"F",t:"mc",q:"¿Qué función predomina en esta adivinanza tradicional?",x:"“Blanca por dentro, verde por fuera; si quieres que te lo diga, espera.”",o:["Poética","Referencial","Metalingüística","Fática"],a:0,e:"Rima y juego con el lenguaje: poética."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Un sinónimo de ‘feliz’ es ‘contento’.”",o:["Metalingüística","Emotiva (expresiva)","Referencial","Poética"],a:0,e:"Habla de palabras: metalingüística."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“Conecte el cable azul al puerto A.” (manual)",o:["Conativa (apelativa)","Referencial","Poética","Fática"],a:0,e:"Instrucción: conativa."},
+{s:"F",t:"mc",q:"¿Qué función predomina?",x:"“El boleto cuesta 50 pesos.”",o:["Referencial","Conativa (apelativa)","Emotiva (expresiva)","Poética"],a:0,e:"Informa un dato: referencial."},
+{s:"F",t:"match",q:"Relaciona cada tipo de texto con la función que suele predominar.",p:[["Una noticia","Referencial"],["Un poema","Poética"],["Un anuncio publicitario","Conativa (apelativa)"],["Un diario personal","Emotiva (expresiva)"],["Un diccionario","Metalingüística"],["Un saludo por teléfono","Fática"]],e:"Ojo: el anuncio también suele tener función poética."},
+{s:"F",t:"match",q:"Relaciona cada función con su otro nombre.",p:[["Referencial","Informativa o representativa"],["Emotiva","Expresiva"],["Conativa","Apelativa"],["Poética","Estética"]],e:"Los nombres alternativos vienen sobre todo de Bühler."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes.",x:"“¡Ay, qué bonito día! Vamos al parque, ¿sí?”",o:["Emotiva (expresiva)","Conativa (apelativa)","Referencial","Metalingüística"],a:[0,1],e:"Expresa un sentimiento (emotiva) e invita a hacer algo (conativa)."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes.",x:"“Bueno, ¿me oyes? Oye, ¿sabías que la palabra ‘ojalá’ viene del árabe?”",o:["Fática","Metalingüística","Emotiva (expresiva)","Poética"],a:[0,1],e:"Revisa el canal (fática) y habla del origen de una palabra (metalingüística)."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes en este anuncio inventado.",x:"“Más fresco que la brisa del mar: Refresco Ola. ¡Llévate dos!”",o:["Poética","Conativa (apelativa)","Metalingüística","Fática"],a:[0,1],e:"Comparación artística (poética) y llamado a comprar (conativa)."},
+{s:"F",t:"multi",q:"Elige TODAS las funciones presentes.",x:"“Me da mucho miedo el examen; por favor, explícame otra vez el tema.”",o:["Emotiva (expresiva)","Conativa (apelativa)","Poética","Metalingüística"],a:[0,1],e:"Expresa miedo (emotiva) y hace una petición (conativa)."},
+{s:"F",t:"tf",q:"La función referencial busca transmitir información objetiva.",a:true,e:"Se centra en el contexto o tema."},
+{s:"F",t:"tf",q:"Los saludos como “Hola” y “Buenos días” suelen tener función fática.",a:true,e:"Abren el contacto entre hablantes."},
+{s:"F",t:"tf",q:"La función emotiva se centra en el receptor.",a:false,e:"Se centra en el emisor. La que se centra en el receptor es la conativa."},
+{s:"F",t:"tf",q:"Jakobson propuso seis funciones del lenguaje.",a:true,e:"Referencial, emotiva, conativa, fática, metalingüística y poética."},
+{s:"F",t:"fill",q:"La función ______ se centra en la forma del mensaje y busca un efecto estético.",a:["poética","estética"],e:"Poética o estética."},
+{s:"F",t:"fill",q:"La función centrada en el emisor y sus sentimientos es la ______.",a:["emotiva","expresiva"],e:"Emotiva (Jakobson) o expresiva (Bühler)."},
+{s:"F",t:"fill",q:"Jakobson llamó ______ a la función que busca que el receptor actúe.",a:["conativa","apelativa"],e:"Conativa; también se le dice apelativa."},
+// ---------- MÁS: NIVELES ----------
+{s:"N",t:"fill",q:"Según el texto, Don Ramón abrió su tiendita a las ______.",x:"“Don Ramón abrió su tiendita a las seis, como cada mañana. Ese día nadie entró en dos horas. Miró la tienda de conveniencia nueva de enfrente, llena de gente, y guardó en silencio el pan que había comprado para vender.”",a:["seis","6"],e:"Dato literal: está escrito en el texto."},
+{s:"N",t:"mc",q:"¿Qué se puede INFERIR del texto?",x:"“Don Ramón abrió su tiendita a las seis, como cada mañana. Ese día nadie entró en dos horas. Miró la tienda de conveniencia nueva de enfrente, llena de gente, y guardó en silencio el pan que había comprado para vender.”",o:["La tienda nueva le está quitando clientes","Don Ramón es dueño de la tienda de enfrente","Don Ramón vende ropa","La tiendita estaba cerrada"],a:0,e:"No se dice directamente, pero las pistas (nadie entra, la otra está llena) lo indican."},
+{s:"N",t:"mc",q:"La pregunta “¿Cómo crees que se siente Don Ramón?” es de nivel...",x:"“…Miró la tienda de conveniencia nueva de enfrente, llena de gente, y guardó en silencio el pan que había comprado para vender.”",o:["Literal","Inferencial","Crítico","Analógico"],a:1,e:"El texto no dice sus emociones; hay que deducirlas."},
+{s:"N",t:"mc",q:"La pregunta “¿Es justo que las grandes cadenas abran junto a tiendas pequeñas? Argumenta” es de nivel...",o:["Literal","Inferencial","Crítico","Sintáctico"],a:2,e:"Pide una postura con argumentos: crítico."},
+{s:"N",t:"mc",q:"La pregunta “¿Conoces alguna tiendita de tu colonia que haya cerrado? ¿Por qué pasó?” es de nivel...",o:["Literal","Analógico","Inferencial","Semántico"],a:1,e:"Relaciona el texto con tu experiencia: analógico."},
+{s:"N",t:"mc",q:"¿Cuánto tiempo pasó sin que nadie entrara a la tiendita?",x:"“Don Ramón abrió su tiendita a las seis, como cada mañana. Ese día nadie entró en dos horas…”",o:["Media hora","Dos horas","Todo el día","Seis horas"],a:1,e:"Lectura literal."},
+{s:"N",t:"mc",q:"Según el texto, ¿desde cuándo aplicará la medida?",x:"“La escuela anunció que, a partir de enero, el celular estará prohibido durante las clases. Según la dirección, la medida busca mejorar la concentración. Algunos padres la apoyan; varios alumnos dicen que lo usan para buscar información.”",o:["Desde enero","Desde mañana","Desde agosto","No lo dice"],a:0,e:"Dato literal."},
+{s:"N",t:"mc",q:"¿Qué se puede INFERIR?",x:"“La escuela anunció que, a partir de enero, el celular estará prohibido durante las clases. Según la dirección, la medida busca mejorar la concentración. Algunos padres la apoyan; varios alumnos dicen que lo usan para buscar información.”",o:["No todos están de acuerdo con la medida","Los alumnos no tienen celular","La escuela vende celulares","Los padres no saben de la medida"],a:0,e:"Unos apoyan y otros dan razones para usarlo: hay desacuerdo."},
+{s:"N",t:"mc",q:"Un alumno escribe: “La medida es exagerada porque el celular sirve para investigar; sería mejor permitirlo solo en ciertas actividades.” ¿Qué nivel de lectura muestra?",o:["Literal","Inferencial","Crítico"],a:2,e:"Evalúa la medida y propone una alternativa con argumentos: crítico."},
+{s:"N",t:"tf",q:"Para hacer una inferencia hay que apoyarse en pistas del texto.",a:true,e:"Inferir no es inventar: se deduce a partir de lo que el texto sí dice."},
+{s:"N",t:"tf",q:"El nivel literal requiere dar tu opinión.",a:false,e:"El literal solo recupera lo que está escrito."},
+{s:"N",t:"mc",q:"Explicar qué quiso decir el autor con una metáfora del texto es lectura...",o:["Literal","Inferencial","Analógica"],a:1,e:"Interpretar un sentido no literal es inferir."},
+// ---------- MÁS: SEMIÓTICO ----------
+{s:"M",t:"mc",q:"En la palabra “gato”, el significante es...",o:["Las letras g-a-t-o o su sonido","La idea de un felino","El gato de tu casa","El maullido"],a:0,e:"El significante es la forma del signo."},
+{s:"M",t:"mc",q:"La imagen mental de un felino que te llega al leer “gato” es el...",o:["Significante","Significado","Referente","Índice"],a:1,e:"El significado es el concepto."},
+{s:"M",t:"mc",q:"Tu gato real, el que duerme en el sillón, es el...",o:["Significante","Significado","Referente"],a:2,e:"El referente es el objeto real."},
+{s:"M",t:"mc",q:"Unas huellas de lodo en el piso que indican que alguien entró son un...",o:["Ícono","Índice","Símbolo"],a:1,e:"Tienen una relación de causa con lo que señalan: índice."},
+{s:"M",t:"mc",q:"Un mapa de tu ciudad es un...",o:["Ícono","Índice","Símbolo"],a:0,e:"Se parece a lo que representa: ícono."},
+{s:"M",t:"mc",q:"La cruz verde de una farmacia es un...",o:["Ícono","Índice","Símbolo"],a:2,e:"Significa “farmacia” por convención: símbolo."},
+{s:"M",t:"mc",q:"La fiebre como señal de una infección es un...",o:["Ícono","Índice","Símbolo"],a:1,e:"Es un efecto de la infección: índice."},
+{s:"M",t:"mc",q:"Revisar si una oración tiene el sujeto y el verbo bien conectados corresponde al nivel...",o:["Sintáctico","Semántico","Pragmático"],a:0,e:"Es estructura: sintáctico."},
+{s:"M",t:"mc",q:"Decir “Hace frío aquí” para que alguien cierre la ventana se explica en el nivel...",o:["Sintáctico","Semántico","Pragmático"],a:2,e:"La intención va más allá del significado literal: pragmático."},
+{s:"M",t:"mc",q:"Distinguir que “vela” puede ser una candela o la tela de un barco corresponde al nivel...",o:["Sintáctico","Semántico","Pragmático"],a:1,e:"Es un asunto de significado: semántico."},
+{s:"M",t:"tf",q:"Para Saussure, el significante y el significado se pueden separar como si fueran dos cosas independientes.",a:false,e:"Son inseparables, como las dos caras de una hoja de papel."},
+{s:"M",t:"fill",q:"La forma del signo (el sonido o las letras) se llama ______.",a:["significante"],e:"Significante."},
+{s:"M",t:"fill",q:"El objeto real al que se refiere un signo se llama ______.",a:["referente"],e:"Referente."},
+{s:"M",t:"tf",q:"Un texto solo puede estar formado por palabras escritas.",a:false,e:"Desde la semiótica, un anuncio, una señal o un meme también son textos."}
+];
+
+const $=id=>document.getElementById(id);
+const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let order=[], filt="all", onlyWrong=false;
+const QUOTA={A:9,S:10,F:22,N:9,M:10};
+const st={}; // i -> {ok:bool, html:string}
+const mopts={}; Q.forEach((q,i)=>{if(q.t==="match")mopts[i]=shuffle(q.p.map(p=>p[1]))});
+function newRound(){order=shuffle(Object.entries(QUOTA).flatMap(([k,n])=>shuffle(Q.map((_,i)=>i).filter(i=>Q[i].s===k)).slice(0,n)));for(const k in st)delete st[k];onlyWrong=false;filt="all";render();window.scrollTo(0,0)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function chips(){
+  const n=k=>k==="all"?order.length:order.filter(i=>Q[i].s===k).length;
+  $("chips").innerHTML=[["all","Todos"],...Object.entries(T)].map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="${filt===k}">${v} (${n(k)})</button>`).join("");
+}
+function score(){
+  const ids=order.filter(i=>filt==="all"||Q[i].s===filt);
+  const done=ids.filter(i=>st[i]), ok=done.filter(i=>st[i].ok).length;
+  $("sc").textContent=`${ok} / ${ids.length}`;
+  $("sd").textContent=done.length?`${done.length} contestadas · ${Math.round(ok/done.length*100)}% de aciertos`:"Aún no contestas ninguna";
+  $("mg").style.width=(ok/ids.length*100)+"%";$("mr").style.width=((done.length-ok)/ids.length*100)+"%";
+}
+function body(i){
+  const q=Q[i], d=st[i];
+  let h="";
+  if(q.t==="mc"||q.t==="tf"){
+    const o=q.t==="tf"?["Verdadero","Falso"]:q.o, a=q.t==="tf"?(q.a?0:1):q.a;
+    h=`<div class="opts">${o.map((x,k)=>{let c="";if(d){if(k===a)c="ok";else if(k===d.pick)c="bad"}return `<button class="opt ${c}" data-i="${i}" data-k="${k}" ${d?"disabled":""}>${esc(x)}</button>`}).join("")}</div>`;
+  }else if(q.t==="multi"){
+    h=`<div class="opts">${q.o.map((x,k)=>{let c="";const on=d?d.pick.includes(k):false;if(d){if(q.a.includes(k))c="ok";else if(on)c="bad"}return `<label class="chk ${c}"><input type="checkbox" data-k="${k}" ${on?"checked":""} ${d?"disabled":""}>${esc(x)}</label>`}).join("")}</div>${d?"":`<div class="act"><button class="btn" data-check="${i}">Revisar</button></div>`}`;
+  }else if(q.t==="fill"){
+    h=`<input class="fill ${d?(d.ok?"ok":"bad"):""}" id="f${i}" placeholder="Escribe tu respuesta" autocomplete="off" ${d?`value="${esc(d.pick)}" disabled`:""}>${d?"":`<div class="act"><button class="btn" data-check="${i}">Revisar</button></div>`}`;
+  }else if(q.t==="match"){
+    h=q.p.map((p,r)=>{const v=d?d.pick[r]:"";const c=d?(v===p[1]?"ok":"bad"):"";return `<div class="row"><div><b>${esc(p[0])}</b></div><select class="${c}" data-r="${r}" ${d?"disabled":""} aria-label="${esc(p[0])}"><option value="">— elige —</option>${mopts[i].map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`}).join("")+(d?"":`<div class="act"><button class="btn" data-check="${i}">Revisar</button></div>`);
+  }
+  if(d){
+    let ans="";
+    if(q.t==="fill")ans=` Respuesta: <b>${esc(q.a[0])}</b>.`;
+    if(q.t==="match"&&!d.ok)ans=" Respuestas correctas: "+q.p.map(p=>`<b>${esc(p[0])}</b> → ${esc(p[1])}`).join("; ")+".";
+    h+=`<div class="fb">${d.ok?'<b class="k">¡Correcto!</b>':'<b class="n">Incorrecto.</b>'} ${esc(q.e)}${ans}</div>`;
+  }
+  return h;
+}
+function card(i,n){
+  const q=Q[i], d=st[i];
+  return `<article class="q ${d?(d.ok?"ok":"bad"):""}" id="q${i}"><div class="meta"><span>${n}. ${T[q.s]}</span><span>· ${TY[q.t]}</span></div><p class="qt">${esc(q.q)}</p>${q.x?`<span class="ex">${esc(q.x)}</span>`:""}<div class="b">${body(i)}</div></article>`;
+}
+function render(){
+  chips();
+  let ids=order.filter(i=>filt==="all"||Q[i].s===filt);
+  if(onlyWrong)ids=ids.filter(i=>st[i]&&!st[i].ok);
+  $("list").innerHTML=ids.length?ids.map((i,n)=>card(i,n+1)).join(""):`<p class="empty">${onlyWrong?"No tienes errores en esta sección. ¡Bien!":"No hay preguntas."}</p>`;
+  $("wrong").textContent=onlyWrong?"Ver todas":"Ver solo mis errores";
+  score();
+}
+function refresh(i){const el=$("q"+i);const d=st[i];el.className="q "+(d.ok?"ok":"bad");el.querySelector(".b").innerHTML=body(i);score()}
+function check(i){
+  const q=Q[i], el=$("q"+i);
+  if(q.t==="fill"){const v=$("f"+i).value;if(!v.trim())return;st[i]={pick:v,ok:q.a.some(a=>norm(a)===norm(v))}}
+  if(q.t==="multi"){const pick=[...el.querySelectorAll("input:checked")].map(x=>+x.dataset.k);if(!pick.length)return;st[i]={pick,ok:pick.length===q.a.length&&pick.every(k=>q.a.includes(k))}}
+  if(q.t==="match"){const pick=[...el.querySelectorAll("select")].map(s=>s.value);if(pick.some(v=>!v))return;st[i]={pick,ok:pick.every((v,r)=>v===q.p[r][1])}}
+  refresh(i);
+}
+document.addEventListener("click",e=>{
+  const c=e.target.closest(".chip");if(c){filt=c.dataset.k;render();return}
+  const o=e.target.closest(".opt");if(o&&!o.disabled){const i=+o.dataset.i,k=+o.dataset.k,q=Q[i],a=q.t==="tf"?(q.a?0:1):q.a;st[i]={pick:k,ok:k===a};refresh(i);return}
+  const b=e.target.closest("[data-check]");if(b){check(+b.dataset.check);return}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("fill")){check(+e.target.id.slice(1))}});
+$("shuf").onclick=()=>{order=shuffle(order);render()};
+$("wrong").onclick=()=>{onlyWrong=!onlyWrong;render()};
+$("reset").onclick=()=>{for(const k in st)delete st[k];onlyWrong=false;Q.forEach((q,i)=>{if(q.t==="match")mopts[i]=shuffle(q.p.map(p=>p[1]))});render()};
+$("round").onclick=newRound;
+$("bank").textContent=Q.length;
+newRound();
+}
+</script>
+</body>
+</html>
